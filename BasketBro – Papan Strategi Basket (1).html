@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<!--
+  BASKETBRO – Papan strategi basket
+  Isi file ini ada 3 bagian:
+  1) HTML  = kerangka halaman (tombol, kotak, lapangan)
+  2) CSS   = tampilan (warna, ukuran, tata letak)
+  3) JavaScript = cara kerja (klip, animasi, skor, unduh video)
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BasketBro – Papan Strategi Basket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== WARNA (tema terang). Ubah warna cukup di sini ===== */
+:root{
+  --latar:#F5F2EB; --kartu:#FFFDF8; --garis:#DDD6C6; --teks:#1D1F22; --teks-redup:#6B6A64;
+  --aksen:#D9480F; --teks-aksen:#fff;            /* aksen = warna tombol utama (oranye) */
+  --tim-a:#2F6B4F; --tim-b:#B33A3A;               /* hijau = tim A, merah = tim B */
+  --kayu:#D9A66B; --area-cat:#C98F55; --garis-lapangan:#FBF4E6; --lembut:#EDE8DC;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+/* ===== WARNA (tema gelap): dipakai otomatis jika perangkat mode gelap, atau saat tombol tema ditekan ===== */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--latar:#17191C;--kartu:#1F2328;--garis:#343A42;--teks:#ECE8DF;--teks-redup:#9A978E;--aksen:#FF7A3D;--teks-aksen:#1A0A03;--tim-a:#4C9A74;--tim-b:#D25C5C;--kayu:#8A5F36;--area-cat:#7A5230;--garis-lapangan:#E9DCC3;--lembut:#2A2F36}}
+:root[data-theme="dark"]{--latar:#17191C;--kartu:#1F2328;--garis:#343A42;--teks:#ECE8DF;--teks-redup:#9A978E;--aksen:#FF7A3D;--teks-aksen:#1A0A03;--tim-a:#4C9A74;--tim-b:#D25C5C;--kayu:#8A5F36;--area-cat:#7A5230;--garis-lapangan:#E9DCC3;--lembut:#2A2F36}
+
+/* ===== DASAR HALAMAN ===== */
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--latar);color:var(--teks);font:400 15px/1.5 'DM Sans',system-ui,sans-serif}
+h2,.logo,.angka-skor,.angka-jam,.kotak-shotclock,#shot-clock-strategi{font-family:'Barlow Condensed','Arial Narrow',sans-serif}
+button,select,input{font:inherit;color:inherit}
+
+/* ===== TOMBOL, INPUT ===== */
+button{background:var(--kartu);border:1.5px solid var(--garis);border-radius:6px;padding:7px 12px;cursor:pointer;transition:background .18s,transform .18s,border-color .18s}
+button:hover{background:var(--lembut);transform:translateY(-1px)}
+button:active{transform:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--aksen);outline-offset:2px}
+button:disabled{opacity:.45;pointer-events:none}
+.tombol-utama,.tombol-mode.aktif{background:var(--aksen);border-color:var(--aksen);color:var(--teks-aksen);font-weight:700}
+.tombol-utama:hover,.tombol-mode.aktif:hover{background:var(--aksen);opacity:.9}
+input,select{background:var(--kartu);border:1.5px solid var(--garis);border-radius:6px;padding:7px 10px}
+.penuh{width:100%;margin-top:6px;padding:11px}
+.catatan{color:var(--teks-redup);font-size:14px;margin:6px 0}
+.baris{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* ===== BAR ATAS ===== */
+.bar-atas{display:flex;align-items:center;gap:14px;padding:16px 24px 8px}
+.logo{font-size:32px;font-weight:700;letter-spacing:.02em;line-height:1}
+.logo b{color:var(--aksen)}
+.subjudul{flex:1;color:var(--teks-redup)}
+
+/* ===== PAPAN SKOR ===== */
+.papan-skor{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;margin:8px 24px 0;padding:16px 22px;background:var(--kartu);border:1.5px solid var(--garis);border-radius:10px}
+.tim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.nama-tim{width:100%;border:0;border-bottom:3px solid var(--garis);border-radius:0;background:transparent;font-weight:700;font-size:17px;padding:2px 0}
+.tim[data-tim="0"] .nama-tim{border-color:var(--tim-a)}
+.tim[data-tim="1"] .nama-tim{border-color:var(--tim-b)}
+.angka-skor{font-size:68px;font-weight:700;line-height:1;min-width:92px;font-variant-numeric:tabular-nums}
+.baris-foul{color:var(--teks-redup);gap:8px}
+.baris-foul b{color:var(--teks);min-width:16px;text-align:center}
+.tengah{text-align:center;display:grid;gap:8px;justify-items:center}
+.angka-jam{font-size:60px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.kotak-shotclock{display:inline-block;min-width:44px;font-size:30px;font-weight:700;background:#17191C;color:#FFB020;border-radius:6px;padding:0 8px}
+.kotak-shotclock.habis{color:#FF5A4D}
+
+/* ===== TATA LETAK UTAMA: kolom kiri (strategi) + kolom kanan (lapangan dan editor) ===== */
+.tata-letak{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;padding:20px 24px 36px;align-items:start}
+.kartu{background:var(--kartu);border:1.5px solid var(--garis);border-radius:10px;padding:18px}
+h2{margin:0 0 10px;font-size:22px;letter-spacing:.03em}
+.judul-kelompok{margin:14px 0 6px;color:var(--teks-redup);font-weight:700;font-size:13px}
+.tombol-strategi{display:block;width:100%;text-align:left;margin-bottom:6px}
+.tombol-strategi.aktif{border-color:var(--aksen);background:var(--lembut);font-weight:700}
+#penjelasan-strategi{margin:12px 0;padding:10px 12px;background:var(--lembut);border-radius:6px;min-height:72px}
+.petunjuk{display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:10px 14px;background:var(--lembut);border-radius:8px}
+.petunjuk span{flex:1}
+
+/* ===== LAPANGAN ===== */
+.pembungkus-lapangan{position:relative;border:1.5px solid var(--garis);border-radius:10px;overflow:hidden;line-height:0}
+svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
+.pemain{cursor:grab}
+.pemain text{font:700 18px 'Barlow Condensed',sans-serif;pointer-events:none}
+#shot-clock-strategi{position:absolute;top:10px;right:10px;background:#17191C;color:#fff;padding:0 14px;border-radius:6px;font-size:36px;line-height:1.2;font-weight:700;font-variant-numeric:tabular-nums}
+#shot-clock-strategi.hampir-habis{color:#FFB020}
+#shot-clock-strategi.habis{color:#FF5A4D}
+#label-klip{position:absolute;top:10px;left:10px;background:#17191C;color:#fff;padding:2px 10px;border-radius:6px;font-size:14px;line-height:1.4}
+#teks-instruksi{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(23,25,28,.9);color:#fff;padding:8px 12px;border-radius:6px;font-size:16px;line-height:1.4}
+
+/* ===== KONTROL PUTAR, DAFTAR KLIP, EDITOR ===== */
+.baris-kontrol{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.baris-kontrol input[type=range]{flex:1;min-width:120px;padding:0;accent-color:var(--aksen)}
+#teks-waktu{color:var(--teks-redup);font-variant-numeric:tabular-nums}
+#daftar-klip{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;margin-top:8px}
+.tombol-klip{display:inline-flex;flex-direction:column;align-items:flex-start;min-width:92px;flex:none}
+.tombol-klip small{color:var(--teks-redup)}
+.tombol-klip.aktif{border-color:var(--aksen);background:var(--lembut)}
+.editor{margin-top:8px}
+.baris-editor{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.baris-editor label{display:grid;gap:4px;font-weight:500}
+.memanjang{flex:1;min-width:200px}
+#input-durasi{width:110px}
+.penilaian{margin:12px 0;padding:10px 12px;border-radius:6px;border-left:4px solid;background:var(--lembut)}
+.penilaian.cocok{border-color:var(--tim-a)}
+.penilaian.lambat{border-color:var(--tim-b)}
+
+/* ===== LAYAR KECIL (HP): semua kolom ditumpuk ke bawah ===== */
+@media (max-width:1000px){
+  .tata-letak{grid-template-columns:1fr}
+  .area-utama{order:-1}
+  .papan-skor{grid-template-columns:1fr 1fr;margin:8px 16px 0}
+  .tengah{grid-column:1/-1;order:-1}
+  .bar-atas,.tata-letak{padding-left:16px;padding-right:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== BAR ATAS ===== -->
+<header class="bar-atas">
+  <div class="logo">BASKET<b>BRO</b></div>
+  <div class="subjudul">Papan strategi dan skor untuk latihan tim</div>
+  <button id="tombol-tema">Ganti tema</button>
+</header>
+
+<!-- ===== PAPAN SKOR: isi kolom tim A dan tim B dibuat oleh JavaScript ===== -->
+<section class="papan-skor" aria-label="Papan skor">
+  <div class="tim" data-tim="0"></div>
+  <div class="tengah">
+    <div class="baris">Kuarter <button id="tombol-kuarter-kurang" aria-label="Kuarter sebelumnya">−</button><b id="nomor-kuarter">1</b><button id="tombol-kuarter-tambah" aria-label="Kuarter berikutnya">+</button></div>
+    <div class="angka-jam" id="jam-pertandingan">10:00</div>
+    <div class="baris">
+      <button id="tombol-mulai-jam" class="tombol-utama">Mulai</button>
+      <button id="tombol-reset-jam">Reset</button>
+      <select id="pilih-durasi-kuarter" aria-label="Durasi kuarter"><option value="10">10 menit</option><option value="12">12 menit</option><option value="8">8 menit</option></select>
+    </div>
+    <div class="baris">Shot clock <span class="kotak-shotclock" id="angka-shot-clock">24</span><button data-shot="24">24</button><button data-shot="14">14</button></div>
+  </div>
+  <div class="tim" data-tim="1"></div>
+</section>
+
+<main class="tata-letak">
+  <!-- ===== KOLOM KIRI: daftar strategi ===== -->
+  <aside class="kartu">
+    <h2>Pilih strategi</h2>
+    <div id="daftar-strategi"></div>
+    <div id="penjelasan-strategi">Pilih salah satu strategi. Pemain di klip yang sedang dipilih akan bergerak ke posisinya, lalu Anda bisa menggesernya sendiri.</div>
+    <button id="tombol-reset-posisi" class="penuh">Kembalikan posisi klip ini</button>
+  </aside>
+
+  <!-- ===== KOLOM KANAN: lapangan, kontrol, klip, editor ===== -->
+  <section class="area-utama">
+    <div class="petunjuk" id="kotak-petunjuk"><span>Cara kerja: atur posisi pemain di Klip 1, tekan “+ Tambah klip”, geser pemain ke posisi berikutnya, lalu tekan Putar. Pemain bergerak mulus dari klip ke klip.</span><button id="tombol-tutup-petunjuk">Mengerti</button></div>
+
+    <div class="pembungkus-lapangan">
+      <svg id="lapangan" viewBox="0 0 940 500" role="img" aria-label="Lapangan basket penuh"></svg>
+      <div id="label-klip"></div>
+      <div id="shot-clock-strategi">24.0</div>
+      <div id="teks-instruksi" hidden></div>
+    </div>
+
+    <div class="baris-kontrol">
+      <button id="tombol-putar" class="tombol-utama">▶ Putar</button>
+      <select id="pilih-kecepatan" aria-label="Kecepatan putar"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+      <input id="slider-waktu" type="range" min="0" max="0" value="0" step="10" aria-label="Posisi waktu">
+      <span id="teks-waktu">0.0 / 0.0 dtk</span>
+    </div>
+
+    <div class="baris-kontrol">
+      <button id="tombol-mode-geser" class="tombol-mode aktif">Geser pemain</button>
+      <button id="tombol-mode-panah" class="tombol-mode">Gambar panah</button>
+      <button id="tombol-hapus-panah">Hapus panah klip ini</button>
+      <button id="tombol-cermin">Cermin arah</button>
+      <button id="tombol-papan-baru">Papan baru</button>
+    </div>
+
+    <div id="daftar-klip" aria-label="Daftar klip"></div>
+
+    <div class="kartu editor">
+      <h2 id="judul-editor">Klip 1</h2>
+      <div class="baris-editor">
+        <label>Durasi klip (dtk)<input id="input-durasi" type="number" min="0.5" max="20" step="0.5" value="2"></label>
+        <label class="memanjang">Teks instruksi klip ini<input id="input-teks-klip" maxlength="90" placeholder="Mis. “Pemain 2 pasang screen untuk pemain 1”"></label>
+      </div>
+      <p class="catatan">Durasi adalah waktu bergerak menuju klip berikutnya. Untuk klip terakhir, durasi adalah waktu tahan.</p>
+      <div class="baris-editor">
+        <button id="tombol-gandakan">Gandakan</button>
+        <button id="tombol-geser-kiri">← Geser kiri</button>
+        <button id="tombol-geser-kanan">Geser kanan →</button>
+        <button id="tombol-hapus-klip">Hapus klip</button>
+      </div>
+      <label class="baris-editor" style="margin:0">Batas shot clock <select id="pilih-batas-shot-clock"><option value="24">24 detik</option><option value="14">14 detik</option></select></label>
+      <div id="hasil-penilaian" class="penilaian"></div>
+      <button id="tombol-unduh" class="tombol-utama penuh">Unduh video WebM</button>
+      <p id="status-unduh" class="catatan"></p>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =====================================================================
+   BAGIAN 0 – ALAT BANTU KECIL
+   ===================================================================== */
+const ambil = (selektor) => document.querySelector(selektor);   // singkatan untuk mencari elemen HTML
+
+// Efek "pelan di awal, cepat di tengah, pelan di akhir" agar gerakan pemain terlihat halus.
+// k = kemajuan gerakan dari 0 (mulai) sampai 1 (selesai).
+const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+
+// Mengubah koordinat "setengah lapangan" (ring di atas) menjadi koordinat lapangan penuh (ring kanan).
+// Dipakai agar formasi zona dan serangan bisa dipakai ulang di lapangan penuh.
+const setengahKeLapanganPenuh = (x, y) => [930 - (y - 10) * 0.98, 10 + x * 0.96];
+
+/* =====================================================================
+   BAGIAN 1 – MENGGAMBAR LAPANGAN
+   Setiap garis lapangan adalah "path" SVG. Gaya: 'isi' = diwarnai, 'garis' = garis biasa, 'putus' = garis putus-putus.
+   ===================================================================== */
+const BAGIAN_LAPANGAN = [
+  ["M10 171H196V329H10Z", "isi"], ["M930 171H744V329H930Z", "isi"],            // area cat kiri dan kanan
+  ["M10 10H930V490H10Z", "garis"], ["M470 10V490", "garis"],                    // garis tepi dan garis tengah
+  ["M470 191a59 59 0 1 0 0 118a59 59 0 1 0 0-118", "garis"],                    // lingkaran tengah
+  ["M10 171H196V329H10", "garis"], ["M930 171H744V329H930", "garis"],          // garis kotak area cat
+  ["M196 191A59 59 0 0 1 196 309", "garis"], ["M196 191A59 59 0 0 0 196 309", "putus"],   // lingkaran lemparan bebas kiri
+  ["M744 191A59 59 0 0 0 744 309", "garis"], ["M744 191A59 59 0 0 1 744 309", "putus"],   // lingkaran lemparan bebas kanan
+  ["M10 36H153A233 233 0 0 1 153 464H10", "garis"],                             // garis tiga angka kiri
+  ["M930 36H787A233 233 0 0 0 787 464H930", "garis"],                           // garis tiga angka kanan
+  ["M49 220V280M49 250H52M891 220V280M891 250H888", "garis"],                   // papan pantul
+  ["M52 250a9 9 0 1 0 18 0a9 9 0 1 0-18 0M870 250a9 9 0 1 0 18 0a9 9 0 1 0-18 0", "garis"]  // ring
+];
+
+const lapangan = ambil('#lapangan');
+lapangan.innerHTML =
+  // kepala panah (dipakai oleh garis panah)
+  '<defs><marker id="kepala-panah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFDF8"/></marker></defs>' +
+  '<rect width="940" height="500" fill="var(--kayu)"/>' +
+  BAGIAN_LAPANGAN.map(([bentuk, gaya]) =>
+    `<path d="${bentuk}" fill="${gaya === 'isi' ? 'var(--area-cat)' : 'none'}" stroke="${gaya === 'isi' ? 'none' : 'var(--garis-lapangan)'}" stroke-width="3" ${gaya === 'putus' ? 'stroke-dasharray="8 7"' : ''}/>`
+  ).join('') +
+  '<g id="lapisan-panah"></g>' +   // panah digambar di bawah pemain
+  // 11 objek bergerak: nomor 0-4 = tim hijau, 5-9 = tim merah, 10 = bola
+  '<g>' + [...Array(11)].map((_, nomor) => nomor < 10
+    ? `<g class="pemain" data-nomor="${nomor}"><circle r="17" fill="var(--${nomor < 5 ? 'tim-a' : 'tim-b'})" stroke="#fff" stroke-width="2.5"/><text y="6" text-anchor="middle" fill="#fff">${nomor % 5 + 1}</text></g>`
+    : `<g class="pemain" data-nomor="10"><circle r="10" fill="#E8541E" stroke="#5A2308" stroke-width="2"/><path d="M-10 0H10M0-10V10" stroke="#5A2308" stroke-width="1.5"/></g>`
+  ).join('') + '</g>';
+
+const elemenPemain = [...document.querySelectorAll('.pemain')];
+
+// Menaruh 11 objek di posisi yang diberikan. posisi = [[x,y], [x,y], ...] (11 pasang)
+function gambarPemain(posisi) {
+  elemenPemain.forEach((elemen, nomor) =>
+    elemen.setAttribute('transform', `translate(${posisi[nomor][0].toFixed(1)} ${posisi[nomor][1].toFixed(1)})`));
+}
+
+// Menggambar daftar panah. Tiap panah = [xAwal, yAwal, xAkhir, yAkhir]
+function gambarPanah(daftarPanah) {
+  ambil('#lapisan-panah').innerHTML = daftarPanah.map(([x1, y1, x2, y2]) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#17191C" stroke-opacity=".5" stroke-width="6"/>` +
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#FFFDF8" stroke-width="3" stroke-dasharray="8 6" marker-end="url(#kepala-panah)"/>`
+  ).join('');
+}
+
+/* =====================================================================
+   BAGIAN 2 – DAFTAR STRATEGI
+   posisi   = 5 koordinat [x,y] untuk 5 pemain
+   jenis    = 'bertahan' (mengatur tim merah), 'menyerang' (mengatur tim hijau), 'man' (dihitung otomatis)
+   setengahLapangan = true jika koordinatnya dibuat untuk setengah lapangan (lalu dikonversi)
+   ===================================================================== */
+const DAFTAR_STRATEGI = [
+  { kelompok:'Bertahan', nama:'Zona 2-3', jenis:'bertahan', setengahLapangan:true, posisi:[[185,185],[315,185],[115,100],[250,112],[385,100]],
+    penjelasan:'Dua pemain menjaga bagian atas, tiga menutup area dekat ring. Kuat menahan tembakan dekat ring, tapi celah ada di garis lemparan bebas dan tembakan luar.' },
+  { kelompok:'Bertahan', nama:'Zona 3-2', jenis:'bertahan', setengahLapangan:true, posisi:[[140,190],[250,175],[360,190],[190,95],[310,95]],
+    penjelasan:'Tiga pemain menjaga garis luar, dua menutup bawah ring. Bagus menekan tembakan tiga angka, tapi rawan ditembus dari sudut dan area bawah.' },
+  { kelompok:'Bertahan', nama:'Zona 1-3-1', jenis:'bertahan', setengahLapangan:true, posisi:[[250,205],[140,150],[250,132],[360,150],[250,85]],
+    penjelasan:'Satu penekan di depan, tiga di tengah, satu penjaga ring. Efektif memancing turnover, tapi sudut lapangan sering terbuka.' },
+  { kelompok:'Bertahan', nama:'Diamond-and-One', jenis:'bertahan', setengahLapangan:true, posisi:[[250,195],[170,130],[330,130],[250,82],[310,270]],
+    penjelasan:'Empat pemain membentuk berlian di area ring, satu pemain mengikuti bintang lawan. Cocok untuk meredam pemain andalan lawan.' },
+  { kelompok:'Bertahan', nama:'Diamond Press (full court)', jenis:'bertahan', posisi:[[110,250],[240,150],[240,350],[400,250],[680,250]],
+    penjelasan:'Press satu lapangan penuh dengan bentuk berlian 1-2-1-1: satu menekan inbound, dua menjebak di sayap, satu di tengah, satu penjaga ring. Gunakan bersama set Inbound dari baseline.' },
+  { kelompok:'Bertahan', nama:'Press 2-2-1 (full court)', jenis:'bertahan', posisi:[[150,190],[150,310],[330,170],[330,330],[560,250]],
+    penjelasan:'Dua pemain menekan di depan, dua menutup jalur tengah, satu menjaga ring. Memaksa lawan keluar ke sisi lapangan.' },
+  { kelompok:'Bertahan', nama:'Man-to-Man', jenis:'man',
+    penjelasan:'Setiap pemain menjaga satu lawan dan berdiri di antara lawannya dan ring. Posisi mengikuti tim hijau, jadi atur tim hijau dulu.' },
+  { kelompok:'Menyerang', nama:'5-Out', jenis:'menyerang', setengahLapangan:true, posisi:[[250,305],[85,252],[415,252],[15,95],[485,95]],
+    penjelasan:'Kelima pemain berada di luar garis tiga angka. Memberi ruang untuk drive ke ring dan umpan keluar ke penembak.' },
+  { kelompok:'Menyerang', nama:'4-Out 1-In', jenis:'menyerang', setengahLapangan:true, posisi:[[250,305],[85,252],[415,252],[485,95],[230,95]],
+    penjelasan:'Empat pemain di luar garis tiga angka, satu pemain besar di bawah ring. Seimbang antara tembakan luar dan serangan dari dalam.' },
+  { kelompok:'Menyerang', nama:'Horns', jenis:'menyerang', setengahLapangan:true, posisi:[[250,305],[185,200],[315,200],[20,110],[480,110]],
+    penjelasan:'Dua pemain berdiri di siku garis lemparan bebas, pemain lain melebar. Posisi awal yang umum untuk pick and roll.' },
+  { kelompok:'Menyerang', nama:'Inbound dari baseline', jenis:'menyerang', posisi:[[30,250],[130,180],[130,320],[240,250],[340,200]],
+    penjelasan:'Pemain 1 memasukkan bola dari bawah ring sendiri, tiga pemain membuka jalur umpan. Gunakan untuk melatih keluar dari press.' }
+];
+const cariStrategi = (nama) => DAFTAR_STRATEGI.find((s) => s.nama === nama);
+
+// Menghitung posisi baru 11 objek setelah sebuah strategi diterapkan.
+// Hanya tim yang relevan yang dipindah; sisanya tetap di tempat.
+function susunFormasi(strategi, posisiSekarang) {
+  const hasil = posisiSekarang.map((p) => [...p]);                       // salin supaya data lama tidak rusak
+  const koordinat = strategi.posisi && (strategi.setengahLapangan
+    ? strategi.posisi.map((p) => setengahKeLapanganPenuh(...p)) : strategi.posisi);
+  if (strategi.jenis === 'bertahan') {
+    koordinat.forEach((p, i) => hasil[5 + i] = p);                       // pemain merah = nomor 5-9
+  } else if (strategi.jenis === 'menyerang') {
+    koordinat.forEach((p, i) => hasil[i] = p);                           // pemain hijau = nomor 0-4
+    hasil[10] = [koordinat[0][0] + 17, koordinat[0][1] - 14];            // bola ikut pemain 1
+  } else {
+    // Man-to-man: tiap pemain merah berdiri 40px dari lawannya, mengarah ke ring kanan (879,250)
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = hasil[i];
+      const dx = 879 - x, dy = 250 - y;
+      const jarak = Math.hypot(dx, dy) || 1;
+      const geser = Math.min(40, jarak * 0.5);
+      hasil[5 + i] = [x + dx / jarak * geser, y + dy / jarak * geser];
+    }
+  }
+  return hasil;
+}
+
+// Posisi awal: tim hijau 5-Out, tim merah Man-to-Man
+const posisiAwal = () => susunFormasi(cariStrategi('Man-to-Man'),
+  susunFormasi(cariStrategi('5-Out'), Array.from({ length: 11 }, () => [470, 250])));
+
+/* =====================================================================
+   BAGIAN 3 – DATA UTAMA (KLIP)
+   Satu klip = satu "gambar diam" posisi pemain. Animasi dibuat dari perpindahan klip ke klip.
+   klip = { posisi: 11 koordinat, durasi: detik, teks: instruksi, panah: daftar panah }
+   ===================================================================== */
+let daftarKlip = [{ posisi: posisiAwal(), durasi: 2, teks: '', panah: [] }];
+let klipTerpilih = 0;          // nomor klip yang sedang diedit (mulai dari 0)
+let modeAlat = 'geser';        // 'geser' = geser pemain, 'panah' = gambar panah
+let sedangPutar = false;       // true saat animasi diputar
+let waktuSekarang = 0;         // posisi waktu animasi (milidetik)
+let idAnimasiPutar;            // nomor animasi putar (untuk dibatalkan)
+let idAnimasiPindah = 0;       // nomor animasi perpindahan formasi (untuk dibatalkan)
+let pemainDigeser = null;      // nomor pemain yang sedang diseret, atau null
+let panahSementara = null;     // panah yang sedang digambar, atau null
+
+const batasShotClock = () => +ambil('#pilih-batas-shot-clock').value;                 // 24 atau 14
+const totalDurasi = () => daftarKlip.reduce((jumlah, klip) => jumlah + klip.durasi * 1000, 0);   // ms
+const waktuMulaiKlip = (nomor) => daftarKlip.slice(0, nomor).reduce((jumlah, klip) => jumlah + klip.durasi * 1000, 0);
+
+// Menghitung keadaan papan pada waktu tertentu: posisi pemain, klip ke berapa, panah, dan teks.
+// Di antara dua klip, posisi dihitung bertahap (interpolasi) sehingga pemain bergerak mulus.
+function hitungKeadaan(waktu) {
+  let nomor = 0, mulai = 0;
+  while (nomor < daftarKlip.length - 1 && waktu >= mulai + daftarKlip[nomor].durasi * 1000) {
+    mulai += daftarKlip[nomor].durasi * 1000;
+    nomor++;
+  }
+  const klip = daftarKlip[nomor];
+  if (nomor === daftarKlip.length - 1) return { posisi: klip.posisi, nomorKlip: nomor, panah: klip.panah, teks: klip.teks };
+  const kemajuan = easeInOut((waktu - mulai) / (klip.durasi * 1000));
+  const tujuan = daftarKlip[nomor + 1].posisi;
+  return {
+    posisi: klip.posisi.map((p, i) => [p[0] + (tujuan[i][0] - p[0]) * kemajuan, p[1] + (tujuan[i][1] - p[1]) * kemajuan]),
+    nomorKlip: nomor, panah: klip.panah, teks: klip.teks
+  };
+}
+
+/* =====================================================================
+   BAGIAN 4 – TAMPILAN: SHOT CLOCK, WAKTU, PENILAIAN
+   ===================================================================== */
+// Shot clock di pojok lapangan: hitung mundur dari batas (24/14 detik) sesuai waktu animasi
+function perbaruiShotClockStrategi(waktu) {
+  const sisa = batasShotClock() - waktu / 1000;
+  const kotak = ambil('#shot-clock-strategi');
+  kotak.textContent = Math.max(0, sisa).toFixed(1);
+  kotak.className = sisa <= 0 ? 'habis' : sisa < 5 ? 'hampir-habis' : '';
+}
+
+// Menampilkan papan pada waktu tertentu (dipakai saat putar, geser slider, dan pilih klip)
+function tampilkanWaktu(waktu) {
+  waktuSekarang = waktu;
+  const keadaan = hitungKeadaan(waktu);
+  gambarPemain(keadaan.posisi);
+  gambarPanah(keadaan.panah);
+  ambil('#teks-instruksi').textContent = keadaan.teks;
+  ambil('#teks-instruksi').hidden = !keadaan.teks;
+  ambil('#label-klip').textContent = `Klip ${keadaan.nomorKlip + 1} dari ${daftarKlip.length}`;
+  ambil('#slider-waktu').value = waktu;
+  ambil('#teks-waktu').textContent = `${(waktu / 1000).toFixed(1)} / ${(totalDurasi() / 1000).toFixed(1)} dtk`;
+  perbaruiShotClockStrategi(waktu);
+}
+
+// Menilai apakah total durasi strategi muat dalam batas shot clock
+function nilaiStrategi() {
+  const kotak = ambil('#hasil-penilaian');
+  const detik = totalDurasi() / 1000, batas = batasShotClock();
+  kotak.className = 'penilaian ' + (detik <= batas ? 'cocok' : 'lambat');
+  kotak.textContent = detik <= batas
+    ? `Cocok untuk game nyata: strategi selesai dalam ${detik.toFixed(1)} dtk, sisa ${(batas - detik).toFixed(1)} dtk dari ${batas} dtk.`
+    : `Terlalu lambat: butuh ${detik.toFixed(1)} dtk, melewati batas ${batas} dtk. Persingkat durasi klip atau kurangi gerakan.`;
+}
+
+// Dipanggil setiap kali jumlah/durasi klip berubah
+function perbaruiInfoWaktu() {
+  ambil('#slider-waktu').max = totalDurasi();
+  nilaiStrategi();
+  gambarDaftarKlip();
+  tampilkanWaktu(Math.min(waktuSekarang, totalDurasi()));
+}
+
+/* =====================================================================
+   BAGIAN 5 – MENGELOLA KLIP (pilih, tambah, gandakan, hapus, urutkan)
+   ===================================================================== */
+function gambarDaftarKlip() {
+  ambil('#daftar-klip').innerHTML =
+    daftarKlip.map((klip, nomor) =>
+      `<button class="tombol-klip${nomor === klipTerpilih ? ' aktif' : ''}" data-nomor="${nomor}">Klip ${nomor + 1}<small>${klip.durasi} dtk</small></button>`
+    ).join('') + '<button id="tombol-tambah-klip" class="tombol-utama">+ Tambah klip</button>';
+}
+
+// Memilih klip yang akan diedit, lalu menampilkan posisinya
+function pilihKlip(nomor) {
+  hentikanPutar();
+  cancelAnimationFrame(idAnimasiPindah);
+  klipTerpilih = nomor;
+  ambil('#judul-editor').textContent = 'Klip ' + (nomor + 1);
+  ambil('#input-durasi').value = daftarKlip[nomor].durasi;
+  ambil('#input-teks-klip').value = daftarKlip[nomor].teks;
+  ambil('#tombol-hapus-klip').disabled = daftarKlip.length < 2;
+  ambil('#tombol-geser-kiri').disabled = nomor === 0;
+  ambil('#tombol-geser-kanan').disabled = nomor === daftarKlip.length - 1;
+  perbaruiInfoWaktu();
+  tampilkanWaktu(waktuMulaiKlip(nomor));
+}
+
+// Klik pada daftar klip: tombol "+ Tambah klip" atau salah satu klip
+ambil('#daftar-klip').onclick = (e) => {
+  const tombol = e.target.closest('button');
+  if (!tombol) return;
+  if (tombol.id === 'tombol-tambah-klip') {
+    hentikanPutar();
+    // klip baru = salinan posisi klip yang sedang dipilih, disisipkan setelahnya
+    daftarKlip.splice(klipTerpilih + 1, 0, { posisi: daftarKlip[klipTerpilih].posisi.map((p) => [...p]), durasi: 2, teks: '', panah: [] });
+    pilihKlip(klipTerpilih + 1);
+  } else {
+    pilihKlip(+tombol.dataset.nomor);
+  }
+};
+
+ambil('#input-durasi').oninput = (e) => {
+  daftarKlip[klipTerpilih].durasi = Math.min(20, Math.max(0.5, +e.target.value || 2));
+  perbaruiInfoWaktu();
+};
+ambil('#input-teks-klip').oninput = (e) => { daftarKlip[klipTerpilih].teks = e.target.value; tampilkanWaktu(waktuSekarang); };
+
+ambil('#tombol-gandakan').onclick = () => {
+  const klip = daftarKlip[klipTerpilih];
+  daftarKlip.splice(klipTerpilih + 1, 0, { posisi: klip.posisi.map((p) => [...p]), durasi: klip.durasi, teks: klip.teks, panah: klip.panah.map((a) => [...a]) });
+  pilihKlip(klipTerpilih + 1);
+};
+ambil('#tombol-hapus-klip').onclick = () => {
+  if (daftarKlip.length < 2) return;
+  daftarKlip.splice(klipTerpilih, 1);
+  pilihKlip(Math.min(klipTerpilih, daftarKlip.length - 1));
+};
+// Menukar klip dengan tetangganya (arah -1 = ke kiri, 1 = ke kanan)
+const geserUrutanKlip = (arah) => {
+  [daftarKlip[klipTerpilih], daftarKlip[klipTerpilih + arah]] = [daftarKlip[klipTerpilih + arah], daftarKlip[klipTerpilih]];
+  pilihKlip(klipTerpilih + arah);
+};
+ambil('#tombol-geser-kiri').onclick = () => geserUrutanKlip(-1);
+ambil('#tombol-geser-kanan').onclick = () => geserUrutanKlip(1);
+ambil('#tombol-hapus-panah').onclick = () => { daftarKlip[klipTerpilih].panah = []; pilihKlip(klipTerpilih); };
+// Cermin: membalik semua posisi kiri-kanan (berguna untuk menyerang ke ring sebelahnya)
+ambil('#tombol-cermin').onclick = () => {
+  daftarKlip.forEach((klip) => {
+    klip.posisi = klip.posisi.map(([x, y]) => [940 - x, y]);
+    klip.panah = klip.panah.map(([x1, y1, x2, y2]) => [940 - x1, y1, 940 - x2, y2]);
+  });
+  pilihKlip(klipTerpilih);
+};
+ambil('#tombol-papan-baru').onclick = () => { daftarKlip = [{ posisi: posisiAwal(), durasi: 2, teks: '', panah: [] }]; pilihKlip(0); };
+ambil('#pilih-batas-shot-clock').onchange = () => { nilaiStrategi(); perbaruiShotClockStrategi(waktuSekarang); };
+
+/* =====================================================================
+   BAGIAN 6 – TOMBOL STRATEGI DAN PERPINDAHAN HALUS
+   ===================================================================== */
+function aturModeAlat(mode) {
+  modeAlat = mode;
+  ambil('#tombol-mode-geser').classList.toggle('aktif', mode === 'geser');
+  ambil('#tombol-mode-panah').classList.toggle('aktif', mode === 'panah');
+  lapangan.style.cursor = mode === 'panah' ? 'crosshair' : '';
+}
+ambil('#tombol-mode-geser').onclick = () => aturModeAlat('geser');
+ambil('#tombol-mode-panah').onclick = () => aturModeAlat('panah');
+
+// Membuat tombol strategi, dikelompokkan "Bertahan" dan "Menyerang"
+let kelompokTerakhir = '';
+ambil('#daftar-strategi').innerHTML = DAFTAR_STRATEGI.map((strategi, nomor) =>
+  (strategi.kelompok !== kelompokTerakhir ? `<div class="judul-kelompok">${kelompokTerakhir = strategi.kelompok}</div>` : '') +
+  `<button class="tombol-strategi" data-nomor="${nomor}">${strategi.nama}</button>`).join('');
+
+// Menggeser pemain di klip terpilih secara halus menuju posisi "tujuan"
+function geserPemainHalus(tujuan, lamaMs = 800) {
+  cancelAnimationFrame(idAnimasiPindah);
+  const klip = daftarKlip[klipTerpilih];
+  const posisiMula = klip.posisi.map((p) => [...p]);
+  const mulai = performance.now();
+  const langkah = (sekarang) => {
+    const k = easeInOut(Math.min(1, (sekarang - mulai) / lamaMs));
+    klip.posisi = posisiMula.map((p, i) => [p[0] + (tujuan[i][0] - p[0]) * k, p[1] + (tujuan[i][1] - p[1]) * k]);
+    gambarPemain(klip.posisi);
+    if (k < 1) idAnimasiPindah = requestAnimationFrame(langkah);
+  };
+  idAnimasiPindah = requestAnimationFrame(langkah);
+}
+
+// Pastikan papan sedang menampilkan klip terpilih sebelum diedit
+function siapkanEdit() {
+  if (sedangPutar) hentikanPutar();
+  if (Math.abs(waktuSekarang - waktuMulaiKlip(klipTerpilih)) > 1) pilihKlip(klipTerpilih);
+}
+
+ambil('#daftar-strategi').onclick = (e) => {
+  const tombol = e.target.closest('.tombol-strategi');
+  if (!tombol) return;
+  siapkanEdit();
+  document.querySelectorAll('.tombol-strategi').forEach((t) => t.classList.toggle('aktif', t === tombol));
+  const strategi = DAFTAR_STRATEGI[tombol.dataset.nomor];
+  ambil('#penjelasan-strategi').textContent = strategi.penjelasan;
+  geserPemainHalus(susunFormasi(strategi, daftarKlip[klipTerpilih].posisi));
+};
+ambil('#tombol-reset-posisi').onclick = () => { siapkanEdit(); geserPemainHalus(posisiAwal()); };
+
+/* =====================================================================
+   BAGIAN 7 – INTERAKSI DI LAPANGAN (geser pemain dan gambar panah)
+   ===================================================================== */
+// Mengubah posisi kursor/jari di layar menjadi koordinat lapangan (0-940, 0-500)
+const posisiKursor = (e) => {
+  const kotak = lapangan.getBoundingClientRect();
+  return [(e.clientX - kotak.left) / kotak.width * 940, (e.clientY - kotak.top) / kotak.height * 500];
+};
+
+lapangan.addEventListener('pointerdown', (e) => {
+  if (sedangPutar) hentikanPutar();
+  siapkanEdit();
+  if (modeAlat === 'panah') {
+    panahSementara = [...posisiKursor(e), ...posisiKursor(e)];
+    lapangan.setPointerCapture(e.pointerId);
+    e.preventDefault();
+    return;
+  }
+  const pemain = e.target.closest('.pemain');
+  if (!pemain) return;
+  cancelAnimationFrame(idAnimasiPindah);
+  pemainDigeser = +pemain.dataset.nomor;
+  lapangan.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+
+lapangan.addEventListener('pointermove', (e) => {
+  if (panahSementara) {
+    [panahSementara[2], panahSementara[3]] = posisiKursor(e);
+    gambarPanah(daftarKlip[klipTerpilih].panah.concat([panahSementara]));
+  } else if (pemainDigeser !== null) {
+    const [x, y] = posisiKursor(e);
+    const posisiBaru = daftarKlip[klipTerpilih].posisi.map((p) => [...p]);
+    posisiBaru[pemainDigeser] = [Math.min(934, Math.max(6, x)), Math.min(488, Math.max(12, y))];   // tetap di dalam lapangan
+    daftarKlip[klipTerpilih].posisi = posisiBaru;
+    gambarPemain(posisiBaru);
+  }
+});
+
+const lepasKursor = () => {
+  if (panahSementara) {
+    const [x1, y1, x2, y2] = panahSementara;
+    if (Math.hypot(x2 - x1, y2 - y1) > 25) daftarKlip[klipTerpilih].panah.push(panahSementara.map(Math.round));   // abaikan panah terlalu pendek
+    panahSementara = null;
+    gambarPanah(daftarKlip[klipTerpilih].panah);
+  }
+  pemainDigeser = null;
+};
+lapangan.addEventListener('pointerup', lepasKursor);
+lapangan.addEventListener('pointercancel', lepasKursor);
+
+/* =====================================================================
+   BAGIAN 8 – MEMUTAR ANIMASI
+   ===================================================================== */
+function hentikanPutar() {
+  sedangPutar = false;
+  cancelAnimationFrame(idAnimasiPutar);
+  ambil('#tombol-putar').textContent = '▶ Putar';
+}
+
+ambil('#tombol-putar').onclick = () => {
+  if (sedangPutar) return hentikanPutar();                       // tombol berfungsi sebagai Jeda saat memutar
+  cancelAnimationFrame(idAnimasiPindah);
+  const total = totalDurasi(), kecepatan = +ambil('#pilih-kecepatan').value;
+  const mulaiDari = waktuSekarang >= total ? 0 : waktuSekarang;   // jika sudah di akhir, putar dari awal
+  const waktuMulai = performance.now() - mulaiDari / kecepatan;
+  sedangPutar = true;
+  ambil('#tombol-putar').textContent = '❚❚ Jeda';
+  const langkah = (sekarang) => {
+    if (!sedangPutar) return;
+    const waktu = (sekarang - waktuMulai) * kecepatan;
+    if (waktu >= total) { tampilkanWaktu(total); hentikanPutar(); return; }
+    tampilkanWaktu(waktu);
+    idAnimasiPutar = requestAnimationFrame(langkah);
+  };
+  idAnimasiPutar = requestAnimationFrame(langkah);
+};
+ambil('#slider-waktu').oninput = (e) => { hentikanPutar(); tampilkanWaktu(+e.target.value); };
+// Tombol spasi = Putar/Jeda (kecuali sedang mengetik di kolom input)
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); ambil('#tombol-putar').click(); }
+});
+
+/* =====================================================================
+   BAGIAN 9 – UNDUH VIDEO WEBM
+   Cara kerja: animasi digambar frame demi frame ke <canvas>, lalu MediaRecorder merekam canvas itu menjadi video.
+   ===================================================================== */
+function gambarFrameVideo(konteks, waktu, batas) {
+  const keadaan = hitungKeadaan(waktu), skala = 1280 / 940;
+  konteks.fillStyle = '#17191C'; konteks.fillRect(0, 0, 1280, 720);
+  konteks.save();
+  konteks.scale(skala, skala);
+  konteks.fillStyle = '#D9A66B'; konteks.fillRect(0, 0, 940, 500);                 // lantai kayu
+  BAGIAN_LAPANGAN.forEach(([bentuk, gaya]) => {                                    // garis lapangan
+    const jalur = new Path2D(bentuk);
+    if (gaya === 'isi') { konteks.fillStyle = '#C98F55'; konteks.fill(jalur); }
+    else { konteks.strokeStyle = '#FBF4E6'; konteks.lineWidth = 3; konteks.setLineDash(gaya === 'putus' ? [8, 7] : []); konteks.stroke(jalur); }
+  });
+  keadaan.panah.forEach(([x1, y1, x2, y2]) => {                                    // panah (bayangan lalu putih)
+    const sudut = Math.atan2(y2 - y1, x2 - x1);
+    [[6, 'rgba(23,25,28,.5)'], [3, '#FFFDF8']].forEach(([tebal, warna]) => {
+      konteks.strokeStyle = warna; konteks.fillStyle = warna; konteks.lineWidth = tebal;
+      konteks.setLineDash([8, 6]); konteks.beginPath(); konteks.moveTo(x1, y1); konteks.lineTo(x2, y2); konteks.stroke();
+      konteks.setLineDash([]); konteks.beginPath(); konteks.moveTo(x2, y2);
+      konteks.lineTo(x2 - 15 * Math.cos(sudut - .4), y2 - 15 * Math.sin(sudut - .4));
+      konteks.lineTo(x2 - 15 * Math.cos(sudut + .4), y2 - 15 * Math.sin(sudut + .4));
+      konteks.closePath(); konteks.fill();
+    });
+  });
+  keadaan.posisi.forEach((p, nomor) => {                                           // pemain dan bola
+    konteks.beginPath(); konteks.arc(p[0], p[1], nomor < 10 ? 17 : 10, 0, 7);
+    konteks.fillStyle = nomor < 5 ? '#2F6B4F' : nomor < 10 ? '#B33A3A' : '#E8541E'; konteks.fill();
+    konteks.setLineDash([]); konteks.lineWidth = 2.5; konteks.strokeStyle = '#fff'; konteks.stroke();
+    if (nomor < 10) { konteks.fillStyle = '#fff'; konteks.font = "700 18px 'Barlow Condensed',sans-serif"; konteks.textAlign = 'center'; konteks.fillText(nomor % 5 + 1, p[0], p[1] + 6); }
+  });
+  konteks.restore();
+  const sisa = batas - waktu / 1000;                                               // kotak shot clock
+  konteks.fillStyle = '#17191C'; konteks.fillRect(1130, 12, 138, 60);
+  konteks.fillStyle = sisa <= 0 ? '#FF5A4D' : sisa < 5 ? '#FFB020' : '#fff';
+  konteks.font = "700 48px 'Barlow Condensed',sans-serif"; konteks.textAlign = 'center';
+  konteks.fillText(Math.max(0, sisa).toFixed(1), 1199, 60);
+  konteks.fillStyle = '#17191C'; konteks.fillRect(14, 14, 150, 32);                // label klip
+  konteks.fillStyle = '#fff'; konteks.font = "500 18px 'DM Sans',sans-serif";
+  konteks.fillText(`Klip ${keadaan.nomorKlip + 1} dari ${daftarKlip.length}`, 89, 36);
+  if (keadaan.teks) { konteks.font = "500 22px 'DM Sans',sans-serif"; konteks.fillText(keadaan.teks, 640, 708, 1200); }   // teks instruksi
+}
+
+ambil('#tombol-unduh').onclick = async () => {
+  const status = ambil('#status-unduh'), tombol = ambil('#tombol-unduh');
+  if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+    status.textContent = 'Peramban ini belum mendukung perekaman video. Coba Chrome atau Edge.';
+    return;
+  }
+  hentikanPutar();
+  tombol.disabled = true;
+  const total = totalDurasi();
+  status.textContent = `Merender video secara langsung, tunggu ${Math.ceil(total / 1000)} detik…`;
+  try {
+    const kanvas = document.createElement('canvas');
+    kanvas.width = 1280; kanvas.height = 720;
+    const konteks = kanvas.getContext('2d'), batas = batasShotClock();
+    const perekam = new MediaRecorder(kanvas.captureStream(30), {
+      mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm',
+      videoBitsPerSecond: 5e6 });
+    const potongan = [];
+    perekam.ondataavailable = (e) => e.data.size && potongan.push(e.data);
+    const selesai = new Promise((resolve) => perekam.onstop = resolve);
+    perekam.start();
+    const mulai = performance.now();
+    await new Promise((resolve) => {                                               // gambar frame secara real-time sampai selesai
+      const langkah = (sekarang) => {
+        const waktu = Math.min(total, sekarang - mulai);
+        gambarFrameVideo(konteks, waktu, batas);
+        waktu < total ? requestAnimationFrame(langkah) : setTimeout(resolve, 300);
+      };
+      requestAnimationFrame(langkah);
+    });
+    perekam.stop();
+    await selesai;
+    const berkas = new Blob(potongan, { type: 'video/webm' });
+    let layananUnduh = null;                                                       // di halaman terbit, unduhan lewat layanan "downloads"
+    try { layananUnduh = window.claude && await claude.use('downloads'); } catch (err) {}
+    if (layananUnduh) {
+      await layananUnduh.save({ filename: 'strategi-basketbro.webm', data: berkas });
+    } else {                                                                        // cadangan: unduh biasa lewat tautan
+      const tautan = document.createElement('a');
+      tautan.href = URL.createObjectURL(berkas); tautan.download = 'strategi-basketbro.webm'; tautan.click();
+    }
+    status.textContent = 'Video selesai dibuat.';
+  } catch (err) {
+    status.textContent = err && err.code === 'declined' ? 'Unduhan dibatalkan.' : 'Video gagal disimpan. Coba lagi.';
+  }
+  tombol.disabled = false;
+};
+
+/* =====================================================================
+   BAGIAN 10 – PAPAN SKOR DAN JAM PERTANDINGAN
+   ===================================================================== */
+const dataTim = [{ skor: 0, foul: 0 }, { skor: 0, foul: 0 }];                      // data tim A (0) dan tim B (1)
+const jam = { berjalan: false, jamMain: 600000, shotClock: 24000, kuarter: 1, waktuTerakhir: 0 };   // semua waktu dalam milidetik
+
+// Mengisi kolom tim A dan B (nama, skor, tombol +/-, foul)
+document.querySelectorAll('.tim').forEach((kolom) => {
+  const nomor = +kolom.dataset.tim;
+  kolom.innerHTML =
+    `<input class="nama-tim" value="Tim ${'AB'[nomor]}" aria-label="Nama tim ${'AB'[nomor]}">` +
+    `<div class="angka-skor" id="skor-${nomor}">0</div>` +
+    `<div class="baris"><button data-poin="1">+1</button><button data-poin="2">+2</button><button data-poin="3">+3</button><button data-poin="-1" aria-label="Kurangi skor">−1</button></div>` +
+    `<div class="baris baris-foul">Foul <button data-foul="-1" aria-label="Kurangi foul">−</button><b id="foul-${nomor}">0</b><button data-foul="1" aria-label="Tambah foul">+</button></div>`;
+});
+
+// Menulis ulang semua angka papan skor ke layar
+function perbaruiPapanSkor() {
+  dataTim.forEach((tim, nomor) => { ambil('#skor-' + nomor).textContent = tim.skor; ambil('#foul-' + nomor).textContent = tim.foul; });
+  const detikTersisa = Math.ceil(jam.jamMain / 1000);
+  ambil('#jam-pertandingan').textContent = String(detikTersisa / 60 | 0).padStart(2, '0') + ':' + String(detikTersisa % 60).padStart(2, '0');
+  ambil('#angka-shot-clock').textContent = Math.ceil(jam.shotClock / 1000);
+  ambil('#angka-shot-clock').classList.toggle('habis', jam.shotClock <= 5000);
+  ambil('#tombol-mulai-jam').textContent = jam.berjalan ? 'Jeda' : 'Mulai';
+  ambil('#nomor-kuarter').textContent = jam.kuarter;
+}
+
+// Bunyi "bip" saat jam atau shot clock habis
+function bunyiBip() {
+  try {
+    const audio = new AudioContext(), osilator = audio.createOscillator();
+    osilator.frequency.value = 440; osilator.connect(audio.destination);
+    osilator.start(); osilator.stop(audio.currentTime + 0.6);
+  } catch (err) {}
+}
+
+// Mengurangi jam setiap 0,1 detik selama jam berjalan
+setInterval(() => {
+  if (jam.berjalan) {
+    const sekarang = performance.now(), selisih = sekarang - jam.waktuTerakhir;
+    jam.waktuTerakhir = sekarang;
+    jam.jamMain = Math.max(0, jam.jamMain - selisih);
+    jam.shotClock = Math.max(0, jam.shotClock - selisih);
+    if (!jam.jamMain || !jam.shotClock) { jam.berjalan = false; bunyiBip(); }
+  }
+  perbaruiPapanSkor();
+}, 100);
+
+// Satu pendengar klik untuk semua tombol skor, foul, dan shot clock
+document.addEventListener('click', (e) => {
+  const tombol = e.target.closest('button');
+  if (!tombol) return;
+  const kolomTim = tombol.closest('.tim');
+  if (kolomTim) {
+    const tim = dataTim[+kolomTim.dataset.tim];
+    if (tombol.dataset.poin) tim.skor = Math.max(0, tim.skor + +tombol.dataset.poin);
+    if (tombol.dataset.foul) tim.foul = Math.max(0, tim.foul + +tombol.dataset.foul);
+  }
+  if (tombol.dataset.shot) jam.shotClock = +tombol.dataset.shot * 1000;
+  perbaruiPapanSkor();
+});
+
+ambil('#tombol-mulai-jam').onclick = () => {
+  if (jam.berjalan) jam.berjalan = false;
+  else {
+    if (jam.shotClock <= 0) jam.shotClock = 24000;
+    if (jam.jamMain > 0) { jam.berjalan = true; jam.waktuTerakhir = performance.now(); }
+  }
+  perbaruiPapanSkor();
+};
+ambil('#tombol-reset-jam').onclick = () => {
+  jam.berjalan = false;
+  jam.jamMain = ambil('#pilih-durasi-kuarter').value * 60000;
+  jam.shotClock = 24000;
+  perbaruiPapanSkor();
+};
+ambil('#pilih-durasi-kuarter').onchange = () => ambil('#tombol-reset-jam').click();
+ambil('#tombol-kuarter-kurang').onclick = () => { jam.kuarter = Math.max(1, jam.kuarter - 1); perbaruiPapanSkor(); };
+ambil('#tombol-kuarter-tambah').onclick = () => { jam.kuarter = Math.min(8, jam.kuarter + 1); ambil('#tombol-reset-jam').click(); };
+
+/* =====================================================================
+   BAGIAN 11 – TEMA DAN PETUNJUK, LALU MULAI
+   ===================================================================== */
+ambil('#tombol-tutup-petunjuk').onclick = () => ambil('#kotak-petunjuk').hidden = true;
+ambil('#tombol-tema').onclick = () => {
+  const akar = document.documentElement;
+  const sedangGelap = akar.dataset.theme ? akar.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+  akar.dataset.theme = sedangGelap ? 'light' : 'dark';
+};
+
+pilihKlip(0);          // tampilkan Klip 1
+perbaruiPapanSkor();   // tampilkan papan skor awal
+</script>
+</body>
+</html>
