@@ -106,6 +106,16 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
 .penilaian.cocok{border-color:var(--tim-a)}
 .penilaian.lambat{border-color:var(--tim-b)}
 
+/* ===== JENDELA BANTUAN (panduan per langkah) ===== */
+#dialog-bantuan{width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1.5px solid var(--garis);border-radius:10px;background:var(--kartu);color:var(--teks);overflow:auto}
+#dialog-bantuan::backdrop{background:rgba(23,25,28,.6)}
+.isi-bantuan{padding:20px}
+.isi-bantuan h2{margin:6px 0 0}
+.nomor-langkah{color:var(--teks-redup);font-weight:700;font-size:13px}
+.gambar-bantuan{border:1.5px solid var(--garis);border-radius:8px;background:var(--lembut);margin:12px 0}
+.gambar-bantuan text{font:600 10px 'DM Sans',sans-serif}
+.navigasi-bantuan{display:flex;justify-content:space-between;gap:8px;margin-top:14px}
+
 /* ===== LAYAR KECIL (HP): semua kolom ditumpuk ke bawah ===== */
 @media (max-width:1000px){
   .tata-letak{grid-template-columns:1fr}
@@ -122,8 +132,20 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
 <header class="bar-atas">
   <div class="logo">BASKET<b>BRO</b></div>
   <div class="subjudul">Papan strategi dan skor untuk latihan tim</div>
+  <button id="tombol-bantuan" class="tombol-utama">Bantuan</button>
   <button id="tombol-tema">Ganti tema</button>
 </header>
+
+<!-- ===== JENDELA BANTUAN: isinya diisi oleh JavaScript (BAGIAN 12) ===== -->
+<dialog id="dialog-bantuan" aria-labelledby="judul-bantuan">
+  <div class="isi-bantuan">
+    <div class="baris" style="justify-content:space-between"><span class="nomor-langkah" id="nomor-langkah-bantuan"></span><button id="tombol-tutup-bantuan">Tutup</button></div>
+    <h2 id="judul-bantuan"></h2>
+    <svg id="gambar-bantuan" class="gambar-bantuan" viewBox="0 0 320 180" role="img" aria-label="Gambar contoh langkah"></svg>
+    <p id="isi-langkah-bantuan"></p>
+    <div class="navigasi-bantuan"><button id="tombol-bantuan-kembali">← Sebelumnya</button><button id="tombol-bantuan-lanjut" class="tombol-utama">Berikutnya →</button></div>
+  </div>
+</dialog>
 
 <!-- ===== PAPAN SKOR: isi kolom tim A dan tim B dibuat oleh JavaScript ===== -->
 <section class="papan-skor" aria-label="Papan skor">
@@ -152,7 +174,7 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
 
   <!-- ===== KOLOM KANAN: lapangan, kontrol, klip, editor ===== -->
   <section class="area-utama">
-    <div class="petunjuk" id="kotak-petunjuk"><span>Cara kerja: atur posisi pemain di Klip 1, tekan “+ Tambah klip”, geser pemain ke posisi berikutnya, lalu tekan Putar. Pemain bergerak mulus dari klip ke klip.</span><button id="tombol-tutup-petunjuk">Mengerti</button></div>
+    <div class="petunjuk" id="kotak-petunjuk"><span>Cara kerja: atur posisi pemain di Klip 1, tekan “+ Tambah klip”, geser pemain ke posisi berikutnya, lalu tekan Putar. Pemain bergerak mulus dari klip ke klip. Bingung? Tekan tombol Bantuan di kanan atas.</span><button id="tombol-tutup-petunjuk">Mengerti</button></div>
 
     <div class="pembungkus-lapangan">
       <svg id="lapangan" viewBox="0 0 940 500" role="img" aria-label="Lapangan basket penuh"></svg>
@@ -784,6 +806,65 @@ ambil('#tombol-kuarter-tambah').onclick = () => { jam.kuarter = Math.min(8, jam.
    BAGIAN 11 – TEMA DAN PETUNJUK, LALU MULAI
    ===================================================================== */
 ambil('#tombol-tutup-petunjuk').onclick = () => ambil('#kotak-petunjuk').hidden = true;
+
+/* =====================================================================
+   BAGIAN 12 – BANTUAN (panduan per langkah dengan gambar contoh)
+   Gambar dibuat dari bentuk SVG sederhana yang menirukan tampilan website.
+   Tiap langkah = { judul, isi, gambar }. Mau ubah isi panduan? Cukup edit daftar LANGKAH_BANTUAN.
+   ===================================================================== */
+// Potongan gambar kecil yang dipakai ulang: bt = tombol, lp = lapangan mini, pm = pemain, tx = teks, nomorTanda = lingkaran nomor, pn/po = panah putih/oranye
+const bt = (x, y, w, teks, sorot) => `<rect x="${x}" y="${y}" width="${w}" height="20" rx="5" fill="${sorot ? 'var(--aksen)' : 'var(--kartu)'}" stroke="${sorot ? 'var(--aksen)' : 'var(--garis)'}" stroke-width="1.5"/><text x="${x + w / 2}" y="${y + 14}" text-anchor="middle" fill="${sorot ? 'var(--teks-aksen)' : 'var(--teks)'}">${teks}</text>`;
+const lp = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="var(--kayu)"/><rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" fill="none" stroke="var(--garis-lapangan)" stroke-width="1.5"/>`;
+const pm = (x, y, tim, pudar) => `<circle cx="${x}" cy="${y}" r="6" fill="var(--${tim})" stroke="#fff" stroke-width="1.5" ${pudar ? 'opacity=".35"' : ''}/>`;
+const tx = (x, y, teks, warna = 'var(--teks)', rata = 'middle') => `<text x="${x}" y="${y}" text-anchor="${rata}" fill="${warna}">${teks}</text>`;
+const nomorTanda = (x, y, n) => `<circle cx="${x}" cy="${y}" r="9" fill="#E8541E" stroke="#fff" stroke-width="1.5"/><text x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff">${n}</text>`;
+const pn = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#FFFDF8" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ujung-putih)"/>`;
+const po = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#E8541E" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#ujung-oranye)"/>`;
+const kepalaPanahBantuan = '<defs><marker id="ujung-putih" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#FFFDF8"/></marker><marker id="ujung-oranye" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#E8541E"/></marker></defs>';
+const kolomIsian = (y, nilai) => `<rect x="22" y="${y}" width="276" height="24" rx="5" fill="var(--kartu)" stroke="var(--aksen)" stroke-width="2"/>${tx(32, y + 16, nilai, 'var(--teks)', 'start')}`;
+
+const LANGKAH_BANTUAN = [
+  { judul: 'Pilih strategi', isi: 'Di kolom kiri, tekan salah satu tombol strategi, misalnya Diamond Press. Pemain merah akan bergerak otomatis ke posisinya. Baca penjelasan singkat di bawah daftar untuk tahu kegunaannya.',
+    gambar: () => bt(10, 14, 92, 'Zona 2-3') + bt(10, 40, 92, 'Diamond Press', true) + bt(10, 66, 92, 'Man-to-Man') + lp(116, 14, 194, 152) + pm(213, 42, 'tim-b') + pm(170, 84, 'tim-b') + pm(256, 84, 'tim-b') + pm(213, 126, 'tim-b') + pm(213, 84, 'tim-b') + nomorTanda(108, 50, 1) },
+  { judul: 'Geser pemain', isi: 'Tahan sebuah pemain (lingkaran bernomor), lalu geser ke posisi yang Anda mau. Bola juga bisa digeser. Pemain hijau adalah tim Anda, pemain merah adalah lawan.',
+    gambar: () => lp(10, 10, 300, 160) + pm(90, 110, 'tim-a', true) + pn(98, 106, 188, 74) + pm(200, 70, 'tim-a') + '<circle cx="200" cy="70" r="11" fill="none" stroke="#fff" stroke-width="2"/>' + tx(160, 156, 'Tahan, lalu geser', '#fff') + nomorTanda(226, 56, 1) },
+  { judul: 'Tambah klip baru', isi: 'Satu klip adalah satu posisi pemain. Tekan “+ Tambah klip” untuk membuat klip berikutnya, lalu geser pemain ke posisi baru. Saat diputar, pemain bergerak mulus dari klip ke klip.',
+    gambar: () => bt(10, 12, 60, 'Klip 1') + bt(76, 12, 60, 'Klip 2') + bt(142, 12, 100, '+ Tambah klip', true) + nomorTanda(250, 12, 1) + lp(10, 46, 140, 124) + pm(40, 90, 'tim-a') + pm(100, 80, 'tim-a') + pm(70, 130, 'tim-b') + tx(80, 162, 'Klip 1', '#fff') + po(153, 108, 167, 108) + lp(170, 46, 140, 124) + pm(200, 70, 'tim-a') + pm(270, 62, 'tim-a') + pm(240, 120, 'tim-b') + tx(240, 162, 'Klip 2', '#fff') },
+  { judul: 'Atur durasi dan tulis instruksi', isi: 'Di kartu klip, isi durasi (detik) untuk bergerak ke klip berikutnya, lalu tulis instruksi singkat. Teks ini tampil di lapangan dan ikut masuk ke video.',
+    gambar: () => '<rect x="10" y="8" width="300" height="164" rx="8" fill="var(--kartu)" stroke="var(--garis)" stroke-width="1.5"/>' + tx(22, 30, 'Durasi klip (dtk)', 'var(--teks-redup)', 'start') + '<rect x="22" y="36" width="70" height="24" rx="5" fill="var(--kartu)" stroke="var(--aksen)" stroke-width="2"/>' + tx(32, 52, '2.5', 'var(--teks)', 'start') + tx(22, 86, 'Teks instruksi klip ini', 'var(--teks-redup)', 'start') + kolomIsian(92, 'Pemain 2 pasang screen untuk pemain 1') + tx(22, 146, 'Durasi = waktu menuju klip berikutnya', 'var(--teks-redup)', 'start') + nomorTanda(100, 36, 1) + nomorTanda(292, 92, 2) },
+  { judul: 'Gambar panah', isi: 'Tekan “Gambar panah”, lalu tarik di lapangan dari titik awal ke titik tujuan untuk menandai arah lari atau umpan. Tekan “Geser pemain” untuk kembali ke mode awal.',
+    gambar: () => bt(10, 12, 92, 'Gambar panah', true) + nomorTanda(108, 14, 1) + lp(10, 44, 300, 126) + pm(80, 120, 'tim-a') + pn(88, 116, 196, 84) + pm(208, 80, 'tim-a', true) + tx(160, 160, 'Tarik dari titik awal ke tujuan', '#fff') },
+  { judul: 'Putar dan cek shot clock', isi: 'Tekan Putar (atau tombol spasi). Angka di pojok lapangan menghitung mundur seperti shot clock. Lihat kotak penilaian: garis hijau berarti strategi cukup cepat, merah berarti terlalu lambat.',
+    gambar: () => lp(10, 10, 300, 108) + pm(80, 70, 'tim-a') + pm(150, 50, 'tim-b') + '<rect x="248" y="16" width="54" height="26" rx="5" fill="#17191C"/><text x="275" y="35" text-anchor="middle" fill="#FFB020" font-size="15">18.4</text>' + bt(10, 126, 64, '▶ Putar', true) + '<line x1="86" y1="136" x2="250" y2="136" stroke="var(--garis)" stroke-width="4"/><line x1="86" y1="136" x2="170" y2="136" stroke="var(--aksen)" stroke-width="4"/><circle cx="170" cy="136" r="6" fill="var(--aksen)"/>' + tx(284, 140, '6.2 dtk') + '<rect x="10" y="152" width="300" height="20" rx="4" fill="var(--kartu)" stroke="var(--tim-a)" stroke-width="1.5"/>' + tx(20, 166, 'Cocok: selesai 9 dtk dari batas 24 dtk', 'var(--teks)', 'start') + nomorTanda(78, 126, 1) + nomorTanda(246, 16, 2) + nomorTanda(304, 152, 3) },
+  { judul: 'Unduh video', isi: 'Tekan “Unduh video WebM”. Video dibuat saat animasi berjalan, jadi tunggu sampai selesai (lamanya sama dengan durasi strategi). Setelah itu kirim videonya ke grup tim.',
+    gambar: () => bt(10, 20, 150, 'Unduh video WebM', true) + nomorTanda(168, 18, 1) + tx(10, 62, 'Merender video… tunggu 9 detik', 'var(--teks-redup)', 'start') + po(120, 46, 196, 76) + '<rect x="190" y="56" width="110" height="100" rx="6" fill="var(--kartu)" stroke="var(--garis)" stroke-width="1.5"/><polygon points="228,80 228,108 256,94" fill="var(--aksen)"/>' + tx(245, 134, 'strategi-basketbro') + tx(245, 146, '.webm', 'var(--teks-redup)') },
+  { judul: 'Pakai papan skor', isi: 'Di bagian atas halaman: tekan +1, +2, atau +3 untuk menambah skor, Mulai untuk menjalankan jam, dan tombol 24 atau 14 untuk mengatur ulang shot clock. Papan skor terpisah dari papan strategi.',
+    gambar: () => '<rect x="6" y="6" width="308" height="168" rx="8" fill="var(--kartu)" stroke="var(--garis)" stroke-width="1.5"/>' + tx(60, 28, 'Tim A', 'var(--tim-a)') + '<text x="60" y="70" text-anchor="middle" font-size="34" fill="var(--teks)">12</text>' + bt(14, 86, 26, '+1') + bt(44, 86, 26, '+2', true) + bt(74, 86, 26, '+3') + tx(160, 28, 'Kuarter 1') + '<text x="160" y="62" text-anchor="middle" font-size="22" fill="var(--teks)">07:42</text>' + bt(130, 72, 60, 'Mulai', true) + tx(160, 116, 'Shot clock') + bt(130, 124, 28, '24') + bt(162, 124, 28, '14', true) + tx(260, 28, 'Tim B', 'var(--tim-b)') + '<text x="260" y="70" text-anchor="middle" font-size="34" fill="var(--teks)">9</text>' + bt(214, 86, 26, '+1') + bt(244, 86, 26, '+2') + bt(274, 86, 26, '+3') + nomorTanda(66, 86, 1) + nomorTanda(190, 72, 2) + nomorTanda(190, 124, 3) },
+  { judul: 'Kalau ada masalah', isi: 'Pemain tidak bisa digeser: pastikan tombol “Geser pemain” menyala oranye. Video tidak terunduh: coba Chrome atau Edge. Ingin mulai dari awal: tekan “Papan baru”. Salah membuat klip: tekan “Hapus klip”.',
+    gambar: () => bt(10, 16, 100, 'Geser pemain', true) + bt(120, 16, 100, 'Gambar panah') + tx(10, 62, 'Pemain tidak bisa digeser? Cek mode alat.', 'var(--teks)', 'start') + tx(10, 88, 'Video gagal? Pakai Chrome atau Edge.', 'var(--teks)', 'start') + tx(10, 114, 'Mau mulai ulang? Tekan Papan baru.', 'var(--teks)', 'start') + bt(10, 134, 100, 'Papan baru', true) }
+];
+
+const dialogBantuan = ambil('#dialog-bantuan');
+let langkahBantuan = 0;   // nomor langkah yang sedang ditampilkan (mulai dari 0)
+
+// Menampilkan satu langkah: judul, gambar, penjelasan, dan tombol navigasi
+function tampilkanLangkahBantuan() {
+  const langkah = LANGKAH_BANTUAN[langkahBantuan], terakhir = LANGKAH_BANTUAN.length - 1;
+  ambil('#nomor-langkah-bantuan').textContent = `Langkah ${langkahBantuan + 1} dari ${LANGKAH_BANTUAN.length}`;
+  ambil('#judul-bantuan').textContent = langkah.judul;
+  ambil('#gambar-bantuan').innerHTML = kepalaPanahBantuan + langkah.gambar();
+  ambil('#isi-langkah-bantuan').textContent = langkah.isi;
+  ambil('#tombol-bantuan-kembali').disabled = langkahBantuan === 0;
+  ambil('#tombol-bantuan-lanjut').textContent = langkahBantuan === terakhir ? 'Selesai' : 'Berikutnya →';
+}
+ambil('#tombol-bantuan').onclick = () => { langkahBantuan = 0; tampilkanLangkahBantuan(); dialogBantuan.showModal(); };
+ambil('#tombol-bantuan-kembali').onclick = () => { langkahBantuan--; tampilkanLangkahBantuan(); };
+ambil('#tombol-bantuan-lanjut').onclick = () => {
+  if (langkahBantuan === LANGKAH_BANTUAN.length - 1) dialogBantuan.close();
+  else { langkahBantuan++; tampilkanLangkahBantuan(); }
+};
+ambil('#tombol-tutup-bantuan').onclick = () => dialogBantuan.close();
+dialogBantuan.addEventListener('click', (e) => { if (e.target === dialogBantuan) dialogBantuan.close(); });   // klik di luar kotak = tutup
 ambil('#tombol-tema').onclick = () => {
   const akar = document.documentElement;
   const sedangGelap = akar.dataset.theme ? akar.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches;
