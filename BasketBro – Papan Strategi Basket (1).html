@@ -54,11 +54,15 @@ input,select{background:var(--kartu);border:1.5px solid var(--garis);border-radi
 .subjudul{flex:1;color:var(--teks-redup)}
 
 /* ===== PAPAN SKOR ===== */
-.papan-skor{display:grid;grid-template-columns:1fr auto 1fr;gap:24px;align-items:center;margin:8px 24px 0;padding:16px 22px;background:var(--kartu);border:1.5px solid var(--garis);border-radius:10px}
-.tim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
-.nama-tim{width:100%;border:0;border-bottom:3px solid var(--garis);border-radius:0;background:transparent;font-weight:700;font-size:17px;padding:2px 0}
-.tim[data-tim="0"] .nama-tim{border-color:var(--tim-a)}
-.tim[data-tim="1"] .nama-tim{border-color:var(--tim-b)}
+.papan-skor{display:grid;grid-template-columns:1fr auto auto auto 1fr;gap:24px;align-items:center;margin:8px 24px 0;padding:16px 22px;background:var(--kartu);border:1.5px solid var(--garis);border-radius:10px}
+/* .tim = tombol skor dan foul (di sisi kiri/kanan). .kolom-skor = nama tim + angka skor (di samping jam) */
+.tim{display:flex;flex-direction:column;gap:10px}
+.tim[data-tim="0"]{justify-self:end;align-items:flex-end}
+.tim[data-tim="1"]{justify-self:start;align-items:flex-start}
+.kolom-skor{display:flex;flex-direction:column;align-items:center;gap:4px;width:150px}
+.nama-tim{width:100%;border:0;border-bottom:3px solid var(--garis);border-radius:0;background:transparent;font-weight:700;font-size:17px;padding:2px 0;text-align:center}
+.kolom-skor[data-tim="0"] .nama-tim{border-color:var(--tim-a)}
+.kolom-skor[data-tim="1"] .nama-tim{border-color:var(--tim-b)}
 .angka-skor{font-size:68px;font-weight:700;line-height:1;min-width:92px;font-variant-numeric:tabular-nums}
 .baris-foul{color:var(--teks-redup);gap:8px}
 .baris-foul b{color:var(--teks);min-width:16px;text-align:center}
@@ -122,6 +126,10 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
   .area-utama{order:-1}
   .papan-skor{grid-template-columns:1fr 1fr;margin:8px 16px 0}
   .tengah{grid-column:1/-1;order:-1}
+  .kolom-skor[data-tim="0"]{order:1;justify-self:center}
+  .kolom-skor[data-tim="1"]{order:2;justify-self:center}
+  .tim[data-tim="0"]{order:3;justify-self:start;align-items:flex-start}
+  .tim[data-tim="1"]{order:4;justify-self:start;align-items:flex-start}
   .bar-atas,.tata-letak{padding-left:16px;padding-right:16px}
 }
 </style>
@@ -150,6 +158,7 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
 <!-- ===== PAPAN SKOR: isi kolom tim A dan tim B dibuat oleh JavaScript ===== -->
 <section class="papan-skor" aria-label="Papan skor">
   <div class="tim" data-tim="0"></div>
+  <div class="kolom-skor" data-tim="0"></div>
   <div class="tengah">
     <div class="baris">Kuarter <button id="tombol-kuarter-kurang" aria-label="Kuarter sebelumnya">−</button><b id="nomor-kuarter">1</b><button id="tombol-kuarter-tambah" aria-label="Kuarter berikutnya">+</button></div>
     <div class="angka-jam" id="jam-pertandingan">10:00</div>
@@ -160,6 +169,7 @@ svg{display:block;width:100%;height:auto;touch-action:none;user-select:none}
     </div>
     <div class="baris">Shot clock <span class="kotak-shotclock" id="angka-shot-clock">24</span><button data-shot="24">24</button><button data-shot="14">14</button></div>
   </div>
+  <div class="kolom-skor" data-tim="1"></div>
   <div class="tim" data-tim="1"></div>
 </section>
 
@@ -738,6 +748,12 @@ document.querySelectorAll('.tim').forEach((kolom) => {
     `<div class="baris baris-foul">Foul <button data-foul="-1" aria-label="Kurangi foul">−</button><b id="foul-${nomor}">0</b><button data-foul="1" aria-label="Tambah foul">+</button></div>`;
 });
 
+// Memindahkan nama tim dan angka skor ke kolom di samping jam (bagian tengah papan skor)
+[0, 1].forEach((nomor) => {
+  const kolomTombol = ambil(`.tim[data-tim="${nomor}"]`);
+  ambil(`.kolom-skor[data-tim="${nomor}"]`).append(kolomTombol.querySelector('.nama-tim'), kolomTombol.querySelector('.angka-skor'));
+});
+
 // Menulis ulang semua angka papan skor ke layar
 function perbaruiPapanSkor() {
   dataTim.forEach((tim, nomor) => { ambil('#skor-' + nomor).textContent = tim.skor; ambil('#foul-' + nomor).textContent = tim.foul; });
@@ -764,8 +780,10 @@ setInterval(() => {
     const sekarang = performance.now(), selisih = sekarang - jam.waktuTerakhir;
     jam.waktuTerakhir = sekarang;
     jam.jamMain = Math.max(0, jam.jamMain - selisih);
+    const shotSebelumnya = jam.shotClock;
     jam.shotClock = Math.max(0, jam.shotClock - selisih);
-    if (!jam.jamMain || !jam.shotClock) { jam.berjalan = false; bunyiBip(); }
+    if (jam.shotClock === 0 && shotSebelumnya > 0) bunyiBip();   // shot clock habis: bunyi sekali, tetapi jam pertandingan TETAP berjalan
+    if (!jam.jamMain) { jam.berjalan = false; bunyiBip(); }      // hanya jam pertandingan yang habis yang menghentikan jam
   }
   perbaruiPapanSkor();
 }, 100);
@@ -787,7 +805,7 @@ document.addEventListener('click', (e) => {
 ambil('#tombol-mulai-jam').onclick = () => {
   if (jam.berjalan) jam.berjalan = false;
   else {
-    if (jam.shotClock <= 0) jam.shotClock = 24000;
+    // (shot clock yang sudah habis tetap 0 sampai tombol 24 atau 14 ditekan)
     if (jam.jamMain > 0) { jam.berjalan = true; jam.waktuTerakhir = performance.now(); }
   }
   perbaruiPapanSkor();
@@ -838,7 +856,7 @@ const LANGKAH_BANTUAN = [
     gambar: () => lp(10, 10, 300, 108) + pm(80, 70, 'tim-a') + pm(150, 50, 'tim-b') + '<rect x="248" y="16" width="54" height="26" rx="5" fill="#17191C"/><text x="275" y="35" text-anchor="middle" fill="#FFB020" font-size="15">18.4</text>' + bt(10, 126, 64, '▶ Putar', true) + '<line x1="86" y1="136" x2="250" y2="136" stroke="var(--garis)" stroke-width="4"/><line x1="86" y1="136" x2="170" y2="136" stroke="var(--aksen)" stroke-width="4"/><circle cx="170" cy="136" r="6" fill="var(--aksen)"/>' + tx(284, 140, '6.2 dtk') + '<rect x="10" y="152" width="300" height="20" rx="4" fill="var(--kartu)" stroke="var(--tim-a)" stroke-width="1.5"/>' + tx(20, 166, 'Cocok: selesai 9 dtk dari batas 24 dtk', 'var(--teks)', 'start') + nomorTanda(78, 126, 1) + nomorTanda(246, 16, 2) + nomorTanda(304, 152, 3) },
   { judul: 'Unduh video', isi: 'Tekan “Unduh video WebM”. Video dibuat saat animasi berjalan, jadi tunggu sampai selesai (lamanya sama dengan durasi strategi). Setelah itu kirim videonya ke grup tim.',
     gambar: () => bt(10, 20, 150, 'Unduh video WebM', true) + nomorTanda(168, 18, 1) + tx(10, 62, 'Merender video… tunggu 9 detik', 'var(--teks-redup)', 'start') + po(120, 46, 196, 76) + '<rect x="190" y="56" width="110" height="100" rx="6" fill="var(--kartu)" stroke="var(--garis)" stroke-width="1.5"/><polygon points="228,80 228,108 256,94" fill="var(--aksen)"/>' + tx(245, 134, 'strategi-basketbro') + tx(245, 146, '.webm', 'var(--teks-redup)') },
-  { judul: 'Pakai papan skor', isi: 'Di bagian atas halaman: tekan +1, +2, atau +3 untuk menambah skor, Mulai untuk menjalankan jam, dan tombol 24 atau 14 untuk mengatur ulang shot clock. Papan skor terpisah dari papan strategi.',
+  { judul: 'Pakai papan skor', isi: 'Di bagian atas halaman: tekan +1, +2, atau +3 untuk menambah skor, Mulai untuk menjalankan jam, dan tombol 24 atau 14 untuk mengatur ulang shot clock. Jika shot clock habis, jam pertandingan tetap berjalan sampai Anda menekan 24 atau 14. Papan skor terpisah dari papan strategi.',
     gambar: () => '<rect x="6" y="6" width="308" height="168" rx="8" fill="var(--kartu)" stroke="var(--garis)" stroke-width="1.5"/>' + tx(60, 28, 'Tim A', 'var(--tim-a)') + '<text x="60" y="70" text-anchor="middle" font-size="34" fill="var(--teks)">12</text>' + bt(14, 86, 26, '+1') + bt(44, 86, 26, '+2', true) + bt(74, 86, 26, '+3') + tx(160, 28, 'Kuarter 1') + '<text x="160" y="62" text-anchor="middle" font-size="22" fill="var(--teks)">07:42</text>' + bt(130, 72, 60, 'Mulai', true) + tx(160, 116, 'Shot clock') + bt(130, 124, 28, '24') + bt(162, 124, 28, '14', true) + tx(260, 28, 'Tim B', 'var(--tim-b)') + '<text x="260" y="70" text-anchor="middle" font-size="34" fill="var(--teks)">9</text>' + bt(214, 86, 26, '+1') + bt(244, 86, 26, '+2') + bt(274, 86, 26, '+3') + nomorTanda(66, 86, 1) + nomorTanda(190, 72, 2) + nomorTanda(190, 124, 3) },
   { judul: 'Kalau ada masalah', isi: 'Pemain tidak bisa digeser: pastikan tombol “Geser pemain” menyala oranye. Video tidak terunduh: coba Chrome atau Edge. Ingin mulai dari awal: tekan “Papan baru”. Salah membuat klip: tekan “Hapus klip”.',
     gambar: () => bt(10, 16, 100, 'Geser pemain', true) + bt(120, 16, 100, 'Gambar panah') + tx(10, 62, 'Pemain tidak bisa digeser? Cek mode alat.', 'var(--teks)', 'start') + tx(10, 88, 'Video gagal? Pakai Chrome atau Edge.', 'var(--teks)', 'start') + tx(10, 114, 'Mau mulai ulang? Tekan Papan baru.', 'var(--teks)', 'start') + bt(10, 134, 100, 'Papan baru', true) }
